@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Шагайн морин уралдаан</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 5px;
+    font-family: Arial, sans-serif;
+    background: #111;
+}
+
+.game {
+    width: 100%;
+    min-height: 500px;
+    background: white;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Дээд хэсэг */
+.header {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 5px 12px;
+}
+
+.logo {
+    width: 335px;
+    height: 95px;
+    background: #f8f5ec;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 48px;
+    border: 1px solid #eee;
+}
+
+.logo span {
+    color: #c69a64;
+    text-shadow: 2px 3px 2px #aaa;
+}
+
+button {
+    background: #a85b00;
+    color: white;
+    border: 4px solid #ffad19;
+    border-radius: 16px;
+    padding: 10px 12px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #d47a00;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Тоглогчид */
+.players {
+    padding-top: 55px;
+}
+
+.player {
+    height: 145px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.player-name {
+    width: 175px;
+    padding-left: 14px;
+    font-size: 22px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.horse {
+    font-size: 82px;
+    position: absolute;
+    left: 190px;
+    z-index: 2;
+    transition: left 0.5s ease;
+}
+
+.track {
+    position: absolute;
+    left: 320px;
+    right: 70px;
+    height: 4px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.track span {
+    width: 9%;
+    height: 3px;
+    background: black;
+}
+
+.finish {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 12%;
+    width: 28px;
+    background:
+      conic-gradient(#000 25%, #fff 0 50%,
+      #000 0 75%, #fff 0);
+    background-size: 28px 40px;
+    border-left: 1px solid black;
+    border-right: 1px solid black;
+    z-index: 3;
+}
+
+.status {
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 5px;
+    color: #a85b00;
+}
+
+.dice {
+    font-size: 18px;
+    font-weight: bold;
+    margin-left: 10px;
+    color: #a85b00;
+}
+
+@media(max-width: 600px) {
+    .logo {
+        width: 180px;
+        height: 65px;
+        font-size: 30px;
+    }
+
+    .header {
+        gap: 10px;
+    }
+
+    button {
+        font-size: 14px;
+        padding: 8px;
+    }
+
+    .player-name {
+        width: 110px;
+        font-size: 15px;
+        padding-left: 5px;
+    }
+
+    .horse {
+        left: 120px;
+        font-size: 55px;
+    }
+
+    .track {
+        left: 180px;
+        right: 35px;
+    }
+
+    .finish {
+        right: 8%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="header">
+        <div class="logo">
+            <span>🐎</span>
+            <span>🐪</span>
+            <span>🐑</span>
+            <span>🐐</span>
+        </div>
+
+        <button id="rollBtn" onclick="rollDice()">
+            Шагай орхих
+        </button>
+
+        <div class="dice" id="dice"></div>
+    </div>
+
+    <div class="players">
+
+        <!-- Тоглогч 1 -->
+        <div class="player">
+            <div class="player-name">ТОГЛОГЧ 1</div>
+
+            <div class="horse" id="horse1">🐎</div>
+
+            <div class="track">
+                <span></span><span></span>
+                <span></span><span></span>
+                <span></span><span></span>
+                <span></span><span></span>
+            </div>
+        </div>
+
+        <!-- Тоглогч 2 -->
+        <div class="player">
+            <div class="player-name">ТОГЛОГЧ 2</div>
+
+            <div class="horse" id="horse2">🐎</div>
+
+            <div class="track">
+                <span></span><span></span>
+                <span></span><span></span>
+                <span></span><span></span>
+                <span></span><span></span>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="finish"></div>
+
+    <div class="status" id="status">
+        Тоглоом эхлэхэд бэлэн!
+    </div>
+
+</div>
+
+<script>
+const FINISH_STEPS = 8;
+
+let positions = [0, 0];
+let turn = 0;
+let gameOver = false;
+
+function rollDice() {
+
+    if (gameOver) return;
+
+    // 1-6 хүртэл санамсаргүй тоо
+    const number = Math.floor(Math.random() * 6) + 1;
+
+    // Тоглогчийн морийг урагшлуулах
+    positions[turn] += number;
+
+    if (positions[turn] > FINISH_STEPS) {
+        positions[turn] = FINISH_STEPS;
+    }
+
+    // Морины байрлалыг шинэчлэх
+    updateHorse();
+
+    document.getElementById("dice").textContent =
+        "Шагай: " + number;
+
+    document.getElementById("status").textContent =
+        "Тоглогч " + (turn + 1) +
+        " " + number + " алхам урагшиллаа!";
+
+    // Түрүүлсэн эсэхийг шалгах
+    if (positions[turn] >= FINISH_STEPS) {
+
+        document.getElementById("status").textContent =
+            "🏆 ТОГЛОГЧ " + (turn + 1) + " ЯЛЛАА!";
+
+        document.getElementById("rollBtn").textContent =
+            "Дахин тоглох";
+
+        gameOver = true;
+        return;
+    }
+
+    // Ээлж солих
+    turn = turn === 0 ? 1 : 0;
+}
+
+function updateHorse() {
+
+    const start = 190;
+    const distance = 85;
+
+    document.getElementById("horse1").style.left =
+        (start + positions[0] * distance) + "px";
+
+    document.getElementById("horse2").style.left =
+        (start + positions[1] * distance) + "px";
+}
+
+// Дахин эхлүүлэх
+document.getElementById("rollBtn").addEventListener("dblclick", resetGame);
+
+function resetGame() {
+
+    positions = [0, 0];
+    turn = 0;
+    gameOver = false;
+
+    document.getElementById("horse1").style.left = "190px";
+    document.getElementById("horse2").style.left = "190px";
+
+    document.getElementById("dice").textContent = "";
+    document.getElementById("status").textContent =
+        "Тоглоом дахин эхэллээ!";
+
+    document.getElementById("rollBtn").textContent =
+        "Шагай орхих";
+}
+
+// Ялсны дараа товчийг дахин дарахад тоглоом эхлүүлэх
+document.getElementById("rollBtn").addEventListener("click", function() {
+    if (gameOver) {
+        resetGame();
+    }
+});
+</script>
+
+</body>
+</html>

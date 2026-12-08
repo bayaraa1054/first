@@ -1,0 +1,134 @@
+
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #111; }
+  .game { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .top { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .tray { display: flex; gap: 14px; padding: 12px 16px; background: #f6f1e7; border-radius: 8px; }
+  .shagai { width: 64px; height: 64px; border-radius: 42% 58% 50% 50% / 55% 45% 55% 45%;
+    background: radial-gradient(circle at 35% 30%, #fff6e2, #e9c99a 70%); border: 2px solid #c99a5b;
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+    box-shadow: 0 8px 6px -4px rgba(0,0,0,.35); transition: transform .15s; }
+  .shagai.shake { animation: shake .18s infinite; }
+  @keyframes shake { 0%{transform:rotate(-14deg) translateY(-6px)} 50%{transform:rotate(14deg) translateY(2px)} 100%{transform:rotate(-14deg) translateY(-6px)} }
+  button { background: #c26a00; color: #fff; font-weight: 700; font-size: 18px; border: 3px solid #ff9a00;
+    border-radius: 14px; padding: 10px 18px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .info { margin: 14px 0 0; min-height: 28px; font-size: 18px; }
+  .info b { color: #c26a00; }
+  .board { position: relative; margin-top: 10px; padding-left: 120px; }
+  .lane { position: relative; height: 150px; }
+  .name { position: absolute; left: -120px; top: 50px; font-weight: 800; font-size: 18px; width: 110px; text-transform: uppercase; }
+  .lane.active .name { color: #c26a00; }
+  .lane.active .name::after { content: " ◀"; }
+  .road { position: absolute; left: 0; right: 0; bottom: 18px; height: 0; border-top: 4px dashed #000; }
+  .horse { position: absolute; bottom: 24px; font-size: 76px; line-height: 1; transform: scaleX(-1);
+    transition: left .7s ease; left: 0; }
+  .finish { position: absolute; top: 0; bottom: 0; right: 0; width: 28px;
+    background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+  .legend { margin-top: 12px; color: #555; font-size: 14px; }
+  .win { font-size: 22px; font-weight: 800; color: #0a7a2f; }
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="top">
+    <div class="tray" id="tray"></div>
+    <button id="throwBtn">Шагай орхих</button>
+  </div>
+  <p class="info" id="info"></p>
+
+  <div class="board" id="board">
+    <div class="lane" id="lane0"><div class="name">Тоглогч 1</div><div class="road"></div><div class="horse" id="horse0">🐎</div></div>
+    <div class="lane" id="lane1"><div class="name">Тоглогч 2</div><div class="road" - - -----></div><div class="horse" id="horse1">🐎</div></div>
+    <div class="finish"></div>
+  </div>
+</div>
+
+<script>
+const FACES = [
+  { name: "морь", icon: "🐎" },
+  { name: "тэмээ", icon: "🐪" },
+  { name: "хонь", icon: "🐑" },
+  { name: "ямаа", icon: "🐐" }
+];
+const FINISH_STEPS = 7;
+const pos = [0, 0];
+let turn = 0, busy = false, over = false;
+
+const tray = document.getElementById("tray");
+const btn = document.getElementById("throwBtn");
+const info = document.getElementById("info");
+const shagais = [];
+for (let i = 0; i < 4; i++) {
+  const s = document.createElement("div");
+  s.className = "shagai"; 
+  s.textContent = FACES[i].icon;
+  tray.appendChild(s);
+  shagais.push(s);
+}
+
+function setInfo(html) { info.innerHTML = html; }
+function updateLanes() {
+  [0, 1].forEach(i => document.getElementById("lane" + i).classList.toggle("active", !over && i === turn));
+  const board = document.getElementById("board");
+  const roadW = board.clientWidth - 120 - 28 - 90; 
+  [0, 1].forEach(i => {
+    document.getElementById("horse" + i).style.left = (Math.min(pos[i], FINISH_STEPS) / FINISH_STEPS) * roadW + "px";
+  });
+}
+window.addEventListener("resize", updateLanes);
+
+function rand() { return Math.floor(Math.random() * 4); }
+
+btn.addEventListener("click", () => {
+  if (busy || over) return;
+  busy = true; btn.disabled = true;
+  shagais.forEach(s => s.classList.add("shake"));
+  const timer = setInterval(() => shagais.forEach(s => s.textContent = FACES[rand()].icon), 90);
+
+  setTimeout(() => {
+    clearInterval(timer);
+    const result = shagais.map(() => rand());
+    shagais.forEach((s, i) => { s.classList.remove("shake"); s.textContent = FACES[result[i]].icon; });
+
+    const horses = result.filter(r => r === 0).length;
+    const allSame = result.every(r => r === result[0]);
+    const steps = allSame ? 4 : horses;
+    const who = "Тоглогч " + (turn + 1);
+
+    pos[turn] += steps;
+    updateLanes();
+
+    if (pos[turn] >= FINISH_STEPS) {
+      over = true;
+      setTimeout(() => {
+        setInfo('<span class="win">🏆 ' + who + ' барианд түрүүлж ялагч боллоо!</span>');
+        btn.textContent = "Дахин тоглох"; btn.disabled = false; busy = false;
+        btn.onclick = () => location.reload();
+        updateLanes();
+      }, 800);
+      return;
+    }
+
+    let msg = "<b>" + who + "</b>: ";
+    if (allSame) msg += "4 шагай бүгд «" + FACES[result[0]].name + "» → 4 алхам!";
+    else if (horses > 0) msg += horses + " морь → " + horses + " алхам.";
+    else msg += "морь буусангүй, 0 алхам.";
+
+    turn = 1 - turn;
+    msg += " Ээлж: Тоглогч " + (turn + 1) + ".";
+
+    setInfo(msg);
+    updateLanes();
+    busy = false; btn.disabled = false;
+  }, 900);
+});
+
+setInfo("Тоглогч 1 эхэлнэ. «Шагай орхих» товчийг дарна уу.");
+updateLanes();
+</script>
+</body>
+</html>

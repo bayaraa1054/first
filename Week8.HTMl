@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Хэрэглэгчийн бүртгэл</title>
+  <style>
+    body { font-family: sans-serif; background: #f2f2f2; padding: 24px; }
+    .card { background: #fff; max-width: 900px; margin: auto; padding: 24px; border-radius: 12px; }
+    h1 { text-align: center; }
+    .layout { display: flex; gap: 24px; flex-wrap: wrap; }
+    form { display: flex; flex-direction: column; gap: 12px; width: 240px; }
+    input, button { padding: 12px; font-size: 1rem; border: 2px solid #5ab0ff; border-radius: 10px; }
+    button { background: #cfe8ff; font-weight: bold; cursor: pointer; }
+    #error { min-height: 1.2em; font-size: .9rem; }
+    #total { margin: 0; text-align: right; font-weight: bold; }
+    table { flex: 1; border-collapse: collapse; }
+    th, td { border: 3px solid #5ab0ff; padding: 12px; text-align: center; text-transform: uppercase; }
+    .del { color: red; background: #f4b6b6; border: none; border-radius: 5px; padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Хэрэглэгчийн бүртгэл</h1>
+    <div class="layout">
+      <form id="form">
+        <input id="lastname" placeholder="Овог . . .">
+        <input id="firstname" placeholder="Нэр . . .">
+        <input id="age" type="number" placeholder="Нас . . .">
+        <div id="error"></div>
+        <button>Бүртгэх</button>
+        <p id="total"></p>
+      </form>
+
+      <table>
+        <thead>
+          <tr><th>№</th><th>Овог</th><th>Нэр</th><th>Нас</th><th>Үйлдэл</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    
+    const form = document.getElementById('form');
+    const tbody = document.getElementById('tbody');
+    const error = document.getElementById('error');
+    const total = document.getElementById('total');
+
+    function addRow(lastname, firstname, age) {
+      
+      const tr = document.createElement('tr');
+
+      
+      const values = ['', lastname, firstname, age];
+      values.forEach((value) => {
+        const td = document.createElement('td');
+        
+        td.innerText = value;
+        tr.appendChild(td);
+      });
+
+     
+      const actionTd = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.innerText = '✕';
+      
+      delBtn.setAttribute('class', 'del');
+      delBtn.setAttribute('type', 'button');
+
+      
+      delBtn.onclick = () => {
+        tbody.removeChild(tr);   
+        update();
+      };
+
+      actionTd.appendChild(delBtn);
+      tr.appendChild(actionTd);
+      tbody.appendChild(tr);
+      update();
+    }
+
+    
+    function update() {
+     
+      const rows = tbody.getElementsByTagName('tr');
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].children[0].innerText = i + 1;
+      }
+    
+      total.innerText = 'Нийт: ' + document.getElementsByClassName('del').length;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const lastname = document.getElementById('lastname').value;
+      const firstname = document.getElementById('firstname').value;
+      const age = document.getElementById('age').value;
+
+      if (!lastname || !firstname || !age) {
+      
+        error.style.color = 'red';
+        error.innerText = 'Бүх талбарыг бөглөнө үү.';
+        return;
+      }
+
+      error.innerText = '';
+      addRow(lastname, firstname, age);
+      form.reset();
+    });
+
+    addRow('Бат', 'Болд', 30);
+  </script>
+</body>
+</html>
